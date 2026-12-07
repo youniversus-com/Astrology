@@ -115,6 +115,61 @@ Markers are defined in ``pytest.ini``:
    make test-gui
    make test-all
 
+Continuous integration
+----------------------
+
+GitHub Actions are split by responsibility so pull requests can fail close to
+the subsystem that needs attention:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Workflow
+     - Trigger
+     - What it verifies
+   * - ``tests.yml``
+     - Pushes and pull requests for ``main``/``master``, ``v*`` tags, manual runs
+     - Ruff over ``tests`` and ``scripts``, then a Linux full suite plus macOS
+       and Windows smoke suites.
+   * - ``docs.yml``
+     - Pushes and pull requests for ``main``/``master``, manual runs
+     - Screenshot presence via ``scripts/verify-screenshots.sh`` and Sphinx HTML
+       generation via ``scripts/build-docs.sh``.
+   * - ``codeql.yml``
+     - Pushes and pull requests for ``main``/``master``, weekly schedule
+     - Python CodeQL analysis with read-only repository permissions and
+       ``security-events: write`` for upload.
+   * - ``verify-release.yml``
+     - ``v*`` tag pushes
+     - The release tag is annotated, signed, and verifiable by the public key in
+       ``.github/gpg/release-signing.asc``.
+   * - ``packages.yml``
+     - ``v*`` tag pushes, manual runs
+     - Debian, RPM, macOS, and Windows package builds. Tag runs also create or
+       update the GitHub Release assets.
+
+Useful local parity commands:
+
+.. code-block:: bash
+
+   make dev-check       # lint + unit tests for a quick pre-push gate
+   make test-ci         # full Linux CI suite; needs GTK, librsvg, and Xvfb
+   make test-screenshots
+   make docs            # requires ./install.sh-created .venv first
+
+Operational constraints and common pitfalls:
+
+- The Linux CI suite runs ``./install.sh`` before ``make test-ci`` so the
+  virtual environment can see system GTK/PyGObject packages.
+- macOS and Windows jobs are smoke checks. They run unit and release tests after
+  installing native GTK bindings with Homebrew or MSYS2 UCRT64.
+- On MSYS2 UCRT64, ``scripts/install-test-deps.sh`` expects the API stack from
+  pacman and skips pip installation for ``requirements-api.txt``.
+- Documentation CI does not regenerate screenshots; update them locally with
+  ``make update-screenshots`` when UI changes affect ``docs/screenshots/``.
+- Package and release details, including signed tag requirements and expected
+  artifacts, live in ``PUBLISHING.md``.
+
 Documentation strings
 ---------------------
 
