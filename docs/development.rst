@@ -115,6 +115,68 @@ Markers are defined in ``pytest.ini``:
    make test-gui
    make test-all
 
+Continuous integration
+----------------------
+
+GitHub Actions workflows under ``.github/workflows/`` are thin wrappers around
+the same scripts used locally. When a workflow changes, update the matching
+``Makefile`` target or script documentation so maintainers can reproduce the
+failure without guessing at hosted-runner setup.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Workflow
+     - Triggers
+     - What it checks
+     - Local parity
+   * - ``tests.yml``
+     - Pushes and pull requests to ``main``/``master``, ``v*`` tags, manual runs
+     - Ruff linting, Linux full tests, macOS unit/release smoke tests, and
+       Windows MSYS2 unit/release smoke tests
+     - ``make dev-check`` for the fast gate; ``make test-ci`` for the full
+       Linux suite
+   * - ``docs.yml``
+     - Pushes and pull requests to ``main``/``master``, manual runs
+     - Screenshot presence plus Sphinx HTML generation
+     - ``make test-screenshots`` and ``make docs``
+   * - ``codeql.yml``
+     - Pushes and pull requests to ``main``/``master``, weekly schedule
+     - GitHub CodeQL Python analysis with the local model pack
+     - No exact local equivalent; inspect ``.github/codeql/`` when changing
+       modeled sources or sinks
+   * - ``verify-release.yml``
+     - ``v*`` tag pushes
+     - Requires a signed annotated release tag trusted by
+       ``.github/gpg/release-signing.asc``
+     - ``git tag -v vX.Y.Z`` after importing the release public key
+   * - ``packages.yml``
+     - Manual runs and ``v*`` tag pushes
+     - Debian, RPM, macOS, and Windows package artifacts; tag pushes also create
+       or update the GitHub Release assets
+     - ``make package-deb`` / ``make package-rpm`` on Linux; run macOS and
+       Windows bundle scripts on those target platforms
+
+Operational notes:
+
+- Monthly Dependabot updates cover both Python requirement files and GitHub
+  Actions. Action major-version bumps should be reviewed across every workflow
+  because checkout, setup-python, and artifact actions are shared by several
+  jobs.
+- Linux hosted jobs install GTK 4, PyGObject, librsvg, ImageMagick, Xvfb, and
+  ``python3-venv`` before invoking project scripts. Local failures to import
+  ``gi`` usually mean ``./install.sh`` needs to be rerun after the system
+  packages are installed.
+- macOS smoke jobs use Homebrew GTK/PyGObject libraries and export
+  ``GI_TYPELIB_PATH``, ``DYLD_LIBRARY_PATH``, and ``PYTHONPATH`` before tests.
+  Keep local bundle or smoke-test instructions in sync with those environment
+  variables.
+- Windows smoke jobs run in MSYS2 UCRT64. ``scripts/install-test-deps.sh`` skips
+  pip installation of the API stack there because FastAPI and related compiled
+  packages are supplied by pacman in CI.
+- Package workflows set ``ASTROLOGY_UPDATE_EPHE=1`` before build scripts so the
+  Swiss Ephemeris data is present in generated artifacts.
+
 Documentation strings
 ---------------------
 
