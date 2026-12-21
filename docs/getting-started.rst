@@ -69,6 +69,34 @@ User data
 Charts and settings are stored under ``~/.config/com.youniverse.astrology/`` by default
 (see :mod:`astrologymod.branding`).
 
+Chart import, export, and backups
+---------------------------------
+
+Use the **Chart** menu to move a single chart between installations or into
+other tools:
+
+- **Open Chart** imports the native ``.yac`` format.
+- **Save Chart...** exports the active chart as ``.yac``.
+- **Import** supports Oroboros ``.xml``, Astrolog/Astrolog32 ``.dat``,
+  Skylendar ``.skif``, and Zet8 ``.zbs`` files.
+- **Export** writes the rendered chart as ``.svg``, ``.png``, ``.jpg``, or
+  ``.pdf``. Raster exports use librsvg/Cairo; ImageMagick ``convert`` is only a
+  fallback when ``ASTROLOGY_ALLOW_IMAGEMAGICK`` is explicitly enabled.
+
+Native ``.yac`` files keep the chart name, UTC timestamp, location, altitude,
+coordinates, country code, timezone offset, timezone name, and geonames id. XML
+imports are capped at 10 MiB to avoid expensive or hostile payloads. External
+chart formats are normalized through the bundled timezone and geonames helpers
+before the chart is redrawn.
+
+Use the **Extra** menu for people-database portability:
+
+- **Export Database** copies the current people database to ``.sql``.
+- **Import Database** merges another ``event_natal`` database after validating
+  its schema. Duplicate names are kept by appending ``(#1)``, ``(#2)``, and so
+  on, and the current database is backed up beside the original as ``.bak``
+  before the merge.
+
 Running from source
 -------------------
 
