@@ -126,6 +126,40 @@ should include:
 
 Sphinx autodoc picks these up automatically (see :doc:`api/index`).
 
+Translation catalogs
+--------------------
+
+The GTK application uses gettext for user-facing strings. At runtime
+``astrology_app.i18n`` loads catalogs from ``share/astrology/locale`` via
+``astrology_app.paths.DATADIR`` and keeps them in ``TRANSLATION`` keyed by
+locale code. ``AstrologySqlite.setLanguage()`` installs the active catalog into
+``builtins._`` when the application starts and when the settings dialog saves a
+new ``astrocfg.language`` value.
+
+Catalog files live under ``src/locale/<locale>/LC_MESSAGES/astrology.mo``.
+``src/setup.py`` and ``packaging/pyinstaller/bundle_data.py`` copy only compiled
+``astrology.mo`` files into packages; ``src/locale/templates/astrology.pot`` is
+kept as the source template and is deliberately skipped by installers.
+
+When adding or changing translatable UI strings:
+
+1. Wrap visible strings with ``_('...')`` or pass the active gettext callable to
+   helpers such as ``astrologymod.appmenu.MainMenu``.
+2. Refresh ``src/locale/templates/astrology.pot`` with gettext tooling and
+   rebuild each changed ``astrology.mo`` catalog before packaging.
+3. Add a new locale to ``LANGUAGES_LABEL`` in ``astrology_app.i18n`` when it
+   should appear in the language picker; catalog files alone are bundled but do
+   not add a picker entry.
+4. Run the gettext smoke tests after catalog or language-list changes:
+
+   .. code-block:: bash
+
+      pytest tests/unit/i18n/test_gettext.py
+
+If the requested catalog cannot be loaded, ``_load_translation()`` falls back to
+the English catalog and then to ``gettext.NullTranslations``. This keeps the UI
+usable, but missing or stale catalogs should still be fixed before release.
+
 Type checking
 -------------
 
